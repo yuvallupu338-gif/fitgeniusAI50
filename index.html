@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FITAI PRO | Ultimate Complete Edition</title>
+    <style>
+        /* =========================================
+           1. DESIGN SYSTEM - DARK PREMIUM
+           ========================================= */
+        :root {
+            --primary: #00ff88;
+            --primary-glow: rgba(0, 255, 136, 0.2);
+            --bg-dark: #070707;
+            --bg-card: #141414;
+            --bg-input: #1f1f1f;
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --safe: #00d2ff;
+            --accent: #ff4b2b;
+            --gold: #f8ad15;
+            --radius: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-dark); color: var(--text-main); overflow-x: hidden; height: 100vh; display: flex; flex-direction: column; }
+
+        /* Onboarding Wizard */
+        #onboarding-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-dark); z-index: 2000; display: flex; flex-direction: column;
+            padding: 30px 20px; transition: 0.6s ease-in-out; overflow-y: auto;
+        }
+        .progress-bar-container { width: 100%; background: #222; height: 8px; border-radius: 4px; margin-bottom: 20px; flex-shrink: 0; }
+        #progress-fill { width: 0%; height: 100%; background: var(--primary); border-radius: 4px; transition: 0.4s; box-shadow: 0 0 10px var(--primary); }
+
+        #question-box { flex-grow: 1; display: flex; flex-direction: column; justify-content: center; min-height: 50vh; }
+        .q-title { font-size: 26px; font-weight: 900; color: var(--primary); margin-bottom: 10px; line-height: 1.2; }
+        .q-sub { font-size: 14px; color: var(--text-muted); margin-bottom: 25px; }
+
+        input, select, textarea { 
+            width: 100%; padding: 16px; background: var(--bg-input); border: 2px solid #333; 
+            color: white; border-radius: var(--radius); font-size: 18px; margin-bottom: 20px;
+        }
+        input:focus { border-color: var(--primary); outline: none; }
+        
+        .options-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 20px; }
+        .option-item {
+            background: var(--bg-input); border: 2px solid #333; padding: 15px; 
+            border-radius: 12px; cursor: pointer; text-align: center; transition: 0.2s; font-size: 15px; font-weight: 600;
+        }
+        .option-item.selected { border-color: var(--primary); background: var(--primary-glow); color: var(--primary); }
+
+        .btn-wiz { padding: 18px; border-radius: var(--radius); border: none; font-size: 16px; font-weight: 800; cursor: pointer; transition: 0.2s; }
+        .btn-wiz:active { transform: scale(0.96); }
+        .btn-next { background: var(--primary); color: #000; flex: 2; }
+        .btn-prev { background: #222; color: #fff; flex: 1; }
+        .wiz-footer { display: flex; gap: 10px; margin-top: 20px; flex-shrink: 0; padding-bottom: 20px;}
+
+        /* Main App Interface */
+        #main-app { display: none; opacity: 0; flex-direction: column; height: 100vh; transition: 0.8s; }
+        header { background: var(--bg-card); padding: 15px 20px; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .content { flex-grow: 1; overflow-y: auto; padding: 15px; padding-bottom: 90px; }
+        
+        .card { background: var(--bg-card); border-radius: 20px; padding: 20px; margin-bottom: 15px; border: 1px solid #222; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 15px; }
+        .stat-box { background: var(--bg-input); padding: 15px; border-radius: 15px; text-align: center; border: 1px solid #333; }
+        .stat-val { font-size: 24px; font-weight: 900; color: var(--primary); }
+
+        .food-item { background: var(--bg-input); padding: 12px; border-radius: 10px; margin-bottom: 8px; border-right: 3px solid var(--safe); font-size: 14px; }
+        .meal-item { background: var(--bg-input); padding: 15px; border-radius: 10px; margin-bottom: 10px; border-right: 4px solid var(--gold); font-size: 14px; }
+        .ex-item { background: var(--bg-input); padding: 15px; border-radius: 10px; margin-bottom: 8px; border-right: 4px solid var(--primary); display: flex; justify-content: space-between; align-items: center;}
+
+        nav.bottom-nav {
+            position: fixed; bottom: 0; width: 100%; background: var(--bg-card);
+            display: flex; justify-content: space-around; padding: 12px 0; border-top: 1px solid #222;
+            padding-bottom: env(safe-area-inset-bottom, 12px); z-index: 100;
+        }
+        .nav-link { background: none; border: none; color: var(--text-muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: bold; cursor: pointer;}
+        .nav-link.active { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+    <div id="onboarding-screen">
+        <div class="progress-bar-container"><div id="progress-fill"></div></div>
+        <div id="step-info" style="font-size: 12px; color: var(--text-muted); margin-bottom: 5px; font-weight: bold;"></div>
+        <div id="question-box"></div>
+        <div class="wiz-footer">
+            <button class="btn-wiz btn-prev" id="btn-prev" onclick="ui.moveStep(-1)">חזור</button>
+            <button class="btn-wiz btn-next" id="btn-next" onclick="ui.moveStep(1)">הבא</button>
+        </div>
+    </div>
+
+    <div id="main-app">
+        <header>
+            <div style="font-weight: 900; color: var(--primary); font-size: 20px; letter-spacing: -1px;">FITAI<span style="color:white;">PRO</span></div>
+            <div id="ui-user-tag" style="font-size: 11px; font-weight: bold; color: var(--text-muted); background: #222; padding: 4px 10px; border-radius: 10px;"></div>
+        </header>
+
+        <div class="content">
+            
+            <div id="tab-nutrition" style="display: block;">
+                <div class="card">
+                    <h2 style="margin-bottom: 10px;">יעדי תזונה</h2>
+                    <div class="stat-grid">
+                        <div class="stat-box"><div style="font-size:11px; color:var(--text-muted);">יעד חלבון יומי</div><div class="stat-val" id="ui-p">0g</div></div>
+                        <div class="stat-box"><div style="font-size:11px; color:var(--text-muted);">יעד קלוריות</div><div class="stat-val" id="ui-c" style="color:var(--safe);">0</div></div>
+                    </div>
+                    <button onclick="engine.suggestNutrition()" style="width:100%; padding:16px; border-radius:12px; border:none; background:var(--safe); color:#000; font-weight:900; font-size: 16px;">🔍 הרכב לי תפריט מסונן אישית</button>
+                    
+                    <div id="food-res" style="display:none; margin-top:20px;">
+                        <h3 style="color: var(--safe); font-size: 16px; margin-bottom: 10px;">🥦 5 חומרי גלם נקיים:</h3>
+                        <div id="food-list-container"></div>
+                        
+                        <h3 style="color: var(--gold); font-size: 16px; margin-top: 20px; margin-bottom: 10px;">🍽️ 3 ארוחות שלמות מומלצות:</h3>
+                        <div id="meal-list-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-workout" style="display: none;">
+                <div class="card">
+                    <h2 style="margin-bottom: 5px;">מחולל אימונים אוטומטי</h2>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 15px;">האלגוריתם מחשב פיצולים (AB / Full Body) לפי הימים שבחרת והציוד שיש לך.</p>
+                    
+                    <div style="background: var(--bg-input); padding: 15px; border-radius: 12px; margin-bottom: 15px;">
+                        <label style="font-size: 14px; font-weight: bold; display: block; margin-bottom: 8px;">זמן אימון (דקות):</label>
+                        <select id="workout-time-select" style="margin-bottom: 0; padding: 12px; border-radius: 8px; border: 1px solid #444;">
+                            <option value="15">15 דקות (אימון שורף בזק)</option>
+                            <option value="30" selected>30 דקות (אימון סטנדרטי)</option>
+                            <option value="45">45 דקות (אימון מקיף)</option>
+                            <option value="60">60 דקות (אימון פרימיום)</option>
+                        </select>
+                    </div>
+
+                    <button onclick="engine.generateWorkout()" style="width:100%; padding:16px; border-radius:12px; border:none; background:var(--primary); color:#000; font-weight:900; font-size: 16px;">🔥 ג'נרט אימון לפי פיצול</button>
+                    <div id="workout-res" style="margin-top: 20px;"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <nav class="bottom-nav">
+            <button class="nav-link active" onclick="ui.switchTab('nutrition', this)"><span style="font-size: 18px; margin-bottom:2px;">🍎</span>תזונה</button>
+            <button class="nav-link" onclick="ui.switchTab('workout', this)"><span style="font-size: 18px; margin-bottom:2px;">🏋️</span>אימון</button>
+            <button class="nav-link" onclick="engine.reset()"><span style="font-size: 18px; margin-bottom:2px;">⚙️</span>הגדרות</button>
+        </nav>
+    </div>
+
+    <script>
+        /* =========================================
+           3. DATA CONFIGURATION (30 Questions + Full DB)
+           ========================================= */
+        const questions = [
+            { id: "name", q: "איך קוראים לך, אלוף?", type: "text" },
+            { id: "age", q: "בן כמה אתה?", type: "number" },
+            { id: "weight", q: "משקל נוכחי (ק\"ג):", type: "number" },
+            { id: "height", q: "גובה (ס\"מ):", type: "number" },
+            { id: "goal", q: "מה היעד העיקרי שלך?", type: "select", opts: ["חיטוב (Fat Loss)", "מסה (Muscle Gain)", "כוח (Strength)"] },
+            { id: "experience", q: "רמת ניסיון:", type: "select", opts: ["מתחיל", "בינוני", "מתקדם"] },
+            { id: "train_days", q: "באילו ימים תתאמן השבוע?", type: "multi", opts: ["א", "ב", "ג", "ד", "ה", "ו", "ש"] },
+            { id: "cardio_hiit", q: "האם תשלב אימוני אירובי/HIIT?", type: "select", opts: ["כן", "לא"] },
+            { id: "bonus_day", q: "בחר יום בונוס (45 דק' אירובי):", type: "select", opts: ["א", "ב", "ג", "ד", "ה", "ו", "ש"], condition: (ans) => ans.cardio_hiit === "כן" },
+            { id: "allergies", q: "אלרגיות / מאכלים שנואים:", type: "text", ph: "למשל: חלב, כוסברה, בוטנים", sub: "אם אין, השאר ריק" },
+            { id: "gym_access", q: "איפה אתה מתאמן?", type: "select", opts: ["מכון כושר מלא", "בית (משקל גוף/ציוד בסיסי)"] },
+            { id: "has_dumbbells", q: "יש משקולות בבית?", type: "select", opts: ["כן", "לא"], condition: (ans) => ans.gym_access !== "מכון כושר מלא" },
+            { id: "has_pullup", q: "יש מוט מתח בבית?", type: "select", opts: ["כן", "לא"], condition: (ans) => ans.gym_access !== "מכון כושר מלא" },
+            { id: "body_fat", q: "הערכת אחוז שומן:", type: "select", opts: ["נמוך (מתחת ל-15%)", "ממוצע (15-25%)", "גבוה (מעל 25%)"] },
+            { id: "activity_level", q: "רמת פעילות יומיומית (ללא אימון):", type: "select", opts: ["יושבני (משרד)", "פעיל (מסתובב הרבה)", "עבודה פיזית"] },
+            { id: "sleep", q: "ממוצע שעות שינה:", type: "select", opts: ["פחות מ-6", "7-8", "מעל 8"] },
+            { id: "water", q: "יעד מים יומי (ליטר):", type: "number", ph: "למשל: 3" },
+            { id: "protein_habit", q: "מקפיד על חלבון בכל ארוחה?", type: "select", opts: ["כן", "משתדל", "לא תמיד"] },
+            { id: "veggies", q: "משלב ירקות ביום-יום?", type: "select", opts: ["הרבה", "מעט", "בכלל לא"] },
+            { id: "fast_food", q: "כמה פעמים בשבוע אוכל בחוץ?", type: "number", ph: "0-14" },
+            { id: "sweets", q: "צריכת מתוקים יומית:", type: "select", opts: ["נמנע", "במידה", "אוהב מתוק"] },
+            { id: "alcohol", q: "צריכת אלכוהול בשבוע:", type: "select", opts: ["בכלל לא", "1-2 פעמים", "הרבה"] },
+            { id: "supplements", q: "משתמש בתוספים (אבקת חלבון/קריאטין)?", type: "select", opts: ["כן", "לא"] },
+            { id: "injuries", q: "פציעות עבר או מגבלות:", type: "text", ph: "למשל: כאבי ברכיים, פריצת דיסק", sub: "אם אין, השאר ריק" },
+            { id: "focus_muscle", q: "שריר שאתה רוצה לתת לו דגש:", type: "select", opts: ["חזה/ידיים", "גב/כתפיים", "רגליים/ישבן", "בטן/ליבה"] },
+            { id: "motivation", q: "רמת מוטיבציה נוכחית:", type: "select", opts: ["שיא המוטיבציה", "צריך דחיפה", "קשה לי להתמיד"] },
+            { id: "coffee", q: "שותה קפאין לפני אימון?", type: "select", opts: ["כן", "לא"] },
+            { id: "breakfast", q: "אוכל ארוחת בוקר?", type: "select", opts: ["תמיד", "לפעמים", "מדלג (צום לסירוגין)"] },
+            { id: "time_pref", q: "מתי אתה מעדיף להתאמן?", type: "select", opts: ["בוקר מוקדם", "אמצע היום", "ערב/לילה"] },
+            { id: "ready", q: "מוכן להתחיל את השינוי?", type: "select", opts: ["כן, לגמרי!", "בוא נצא לדרך"] }
+        ];
+
+        // מאגר תזונה נקי (חומרי גלם) - עם תגיות אלרגיה להחלפה
+        const foodDB = [
+            { n: "חזה עוף (100ג)", p: 31, c: 165 }, { n: "קוטג' 5%", p: 11, c: 95 },
+            { n: "יוגורט פרו עשיר בחלבון", p: 20, c: 120 }, { n: "ביצה קשה", p: 7, c: 75 },
+            { n: "טונה במים", p: 25, c: 110 }, { n: "טופו צלוי (100ג)", p: 15, c: 130 },
+            { n: "שקדים קלויים (חופן)", p: 6, c: 160 }, { n: "חמאת בוטנים טבעית", p: 4, c: 95 },
+            { n: "אדממה חלוט (כוס)", p: 17, c: 190 }, { n: "סלמון בתנור (100ג)", p: 22, c: 210 },
+            { n: "גבינה צהובה 9%", p: 9, c: 60 }, { n: "שיבולת שועל (כוס)", p: 5, c: 150 },
+            { n: "בשר בקר רזה (100ג)", p: 26, c: 180 }, { n: "עדשים מבושלות (כוס)", p: 18, c: 230 }
+        ];
+
+        // מאגר ארוחות שלמות
+        const mealsDB = [
+            { n: "חזה עוף על הפלנצ'ה + כוס אורז בסמטי + סלט ירקות קצוץ", p: 40, c: 500 },
+            { n: "שקשוקה 3 ביצים + 2 פרוסות לחם כוסמין + סלט ערבי", p: 28, c: 450 },
+            { n: "פסטה בולונז מבקר רזה + ירקות מוקפצים", p: 35, c: 600 },
+            { n: "פילה סלמון בתנור + תפוח אדמה אפוי + אספרגוס", p: 30, c: 520 },
+            { n: "מוקפץ טופו וירקות עם אטריות סובה", p: 25, c: 420 },
+            { n: "דייסת שיבולת שועל + סקופ חלבון + כפית חמאת בוטנים", p: 32, c: 380 },
+            { n: "סלט ענק עם 2 קופסאות טונה, ביצה קשה וטחינה", p: 55, c: 480 },
+            { n: "טורטייה מחיטה מלאה עם שווארמה הודו וסלט עלי בייבי", p: 35, c: 450 }
+        ];
+
+        // מאגר תרגילים מורחב (עליון / תחתון / בטן)
+        const exerciseDB = [
+            // פלג גוף עליון (Upper)
+            { n: "שכיבות סמיכה (Push-ups)", eq: "none", m: "עליון" },
+            { n: "לחיצת חזה (Bench Press)", eq: "gym", m: "עליון" },
+            { n: "פרפר משקולות (Dumbbell Flyes)", eq: "dumbbells", m: "עליון" },
+            { n: "עליות מתח (Pull-ups)", eq: "pullup", m: "עליון" },
+            { n: "משיכת פולי עליון (Lat Pulldown)", eq: "gym", m: "עליון" },
+            { n: "חתירה בהטיית גו (Dumbbell Row)", eq: "dumbbells", m: "עליון" },
+            { n: "לחיצת כתפיים (Shoulder Press)", eq: "dumbbells", m: "עליון" },
+            { n: "הרחקת כתפיים (Lateral Raises)", eq: "dumbbells", m: "עליון" },
+            { n: "כפיפת מרפקים (Bicep Curls)", eq: "dumbbells", m: "עליון" },
+            { n: "פשיטת מרפקים (Tricep Extensions)", eq: "gym", m: "עליון" },
+            { n: "מקבילים (Dips)", eq: "gym", m: "עליון" },
+            
+            // פלג גוף תחתון (Lower)
+            { n: "סקוואט חופשי (Bodyweight Squats)", eq: "none", m: "תחתון" },
+            { n: "סקוואט עם מוט (Barbell Squats)", eq: "gym", m: "תחתון" },
+            { n: "מכרעים (Lunges)", eq: "none", m: "תחתון" },
+            { n: "דדליפט קלאסי (Deadlift)", eq: "gym", m: "תחתון" },
+            { n: "לחיצת רגליים (Leg Press)", eq: "gym", m: "תחתון" },
+            { n: "פשיטת ברכיים במכונה (Leg Extensions)", eq: "gym", m: "תחתון" },
+            { n: "הרמת תאומים (Calf Raises)", eq: "none", m: "תחתון" },
+            { n: "גשר ישבן (Glute Bridges)", eq: "none", m: "תחתון" },
+
+            // בטן (Core)
+            { n: "פלאנק (Plank)", eq: "none", m: "בטן" },
+            { n: "כפיפות בטן (Crunches)", eq: "none", m: "בטן" },
+            { n: "הרמות רגליים (Leg Raises)", eq: "none", m: "בטן" },
+            { n: "אופניים באוויר (Bicycle Crunches)", eq: "none", m: "בטן" }
+        ];
+
+        /* =========================================
+           4. ENGINE: הלוגיקה העסקית המלאה
+           ========================================= */
+        class FitaiEngine {
+            constructor() {
+                this.dbKey = 'fitai_ultimate_vFINAL';
+                this.state = JSON.parse(localStorage.getItem(this.dbKey)) || { done: false, ans: {} };
+            }
+            save() { localStorage.setItem(this.dbKey, JSON.stringify(this.state)); }
+            reset() { if(confirm("למחוק הכל ולהתחיל מחדש?")) { localStorage.clear(); location.reload(); } }
+
+            // אלגוריתם תזונה (סינון טקסט חופשי)
+            suggestNutrition() {
+                const dislikesRaw = this.state.ans.allergies || "";
+                const dislikes = dislikesRaw.toLowerCase().split(',').map(s => s.trim()).filter(s => s.length > 1 && s !== 'אין' && s !== 'לא');
+                
+                // סינון מאגרי התזונה לפי המילים שהוזנו
+                const safeFoods = foodDB.filter(f => !dislikes.some(d => f.n.toLowerCase().includes(d)));
+                const safeMeals = mealsDB.filter(m => !dislikes.some(d => m.n.toLowerCase().includes(d)));
+                
+                document.getElementById('food-res').style.display = "block";
+                
+                if (safeFoods.length === 0 || safeMeals.length === 0) {
+                    document.getElementById('food-res').innerHTML = "<p style='color:var(--danger);'>לא נמצאו מאכלים שמתאימים להגבלות שציינת. נסה לשנות את האלרגיות בהגדרות.</p>";
+                    return;
+                }
+
+                // בחירת 5 חומרי גלם אקראיים
+                const pickedFoods = safeFoods.sort(() => 0.5 - Math.random()).slice(0, 5);
+                document.getElementById('food-list-container').innerHTML = pickedFoods.map(f => 
+                    `<div class="food-item"><strong>${f.n}</strong><br><span style="color:var(--text-muted);">${f.p}g חלבון | ${f.c} קל'</span></div>`
+                ).join('');
+
+                // בחירת 3 ארוחות שלמות
+                const pickedMeals = safeMeals.sort(() => 0.5 - Math.random()).slice(0, 3);
+                document.getElementById('meal-list-container').innerHTML = pickedMeals.map(m => 
+                    `<div class="meal-item"><strong>${m.n}</strong><br><span style="color:var(--gold); font-weight:bold;">${m.p}g חלבון | ${m.c} קלוריות</span></div>`
+                ).join('');
+            }
+
+            // אלגוריתם אימונים (פיצולים AB וזמנים)
+            generateWorkout() {
+                const goal = this.state.ans.goal || "חיטוב";
+                const isGym = this.state.ans.gym_access === "מכון כושר מלא";
+                const hasDumbbells = this.state.ans.has_dumbbells === "כן";
+                const hasPullup = this.state.ans.has_pullup === "כן";
+                
+                const time = parseInt(document.getElementById('workout-time-select').value);
+                // חישוב מספר תרגילים לפי הזמן
+                let exerciseCount = 4;
+                if (time === 15) exerciseCount = 3;
+                else if (time === 30) exerciseCount = 5;
+                else if (time === 45) exerciseCount = 7;
+                else if (time === 60) exerciseCount = 8;
+
+                // חישוב פיצול (Split Logic)
+                const trainDays = this.state.ans.train_days || [];
+                const nDays = trainDays.length;
+                let currentSplit = "פול באדי (Full Body)";
+                let splitTarget = "all"; // all, עליון, תחתון
+
+                if (nDays > 1) {
+                    // כדי שהאימון לא יהיה רנדומלי לחלוטין כל יום, נחשב אותו לפי היום בשבוע (0-6)
+                    const dayOfWeek = new Date().getDay(); 
+                    
+                    if (nDays % 2 === 0) {
+                        // זוגי ימים בשבוע: חלוקה שווה ל-AB
+                        if (dayOfWeek % 2 === 0) { currentSplit = "פלג גוף עליון (Upper)"; splitTarget = "עליון"; }
+                        else { currentSplit = "פלג גוף תחתון (Lower)"; splitTarget = "תחתון"; }
+                    } else {
+                        // אי זוגי ימים בשבוע: עליון מקבל יתרון (יום אחד אקסטרה)
+                        if (dayOfWeek % 3 === 0) { currentSplit = "פלג גוף תחתון (Lower)"; splitTarget = "תחתון"; }
+                        else { currentSplit = "פלג גוף עליון (Upper)"; splitTarget = "עליון"; }
+                    }
+                }
+
+                // סינון תרגילים לפי ציוד
+                let availableExercises = exerciseDB.filter(ex => 
+                    isGym || 
+                    ex.eq === "none" || 
+                    (ex.eq === "dumbbells" && hasDumbbells) || 
+                    (ex.eq === "pullup" && hasPullup)
+                );
+
+                // סינון תרגילים לפי הפיצול המחושב
+                if (splitTarget !== "all") {
+                    // אם זה עליון/תחתון, תמיד נוסיף קצת בטן בסוף
+                    availableExercises = availableExercises.filter(ex => ex.m === splitTarget || ex.m === "בטן");
+                }
+
+                // בחירת תרגילים (ווידוא שתמיד יהיה תרגיל בטן אחד לפחות אם יש מספיק תרגילים)
+                let workout = [];
+                const coreExercises = availableExercises.filter(ex => ex.m === "בטן");
+                const mainExercises = availableExercises.filter(ex => ex.m !== "בטן");
+
+                // נערבב
+                mainExercises.sort(() => 0.5 - Math.random());
+                coreExercises.sort(() => 0.5 - Math.random());
+
+                if (exerciseCount >= 5 && coreExercises.length > 0) {
+                    workout = mainExercises.slice(0, exerciseCount - 1);
+                    workout.push(coreExercises[0]); // הוספת בטן בסוף
+                } else {
+                    workout = availableExercises.sort(() => 0.5 - Math.random()).slice(0, exerciseCount);
+                }
+                
+                // קביעת משתני אימון (סטים, חזרות, מנוחה) לפי היעד
+                let reps, sets, rest;
+                if(goal.includes("חיטוב")) { reps = "12-15"; sets = 4; rest = "45-60 שניות"; }
+                else if(goal.includes("מסה")) { reps = "8-12"; sets = 3; rest = "90 שניות"; }
+                else { reps = "5-8"; sets = 4; rest = "2-3 דקות"; }
+
+                // רינדור התוצאה למסך
+                const resDiv = document.getElementById('workout-res');
+                resDiv.innerHTML = `
+                    <div style="background:var(--bg-input); padding:15px; border-radius:12px; margin-bottom:15px; border: 1px solid var(--primary); text-align:center;">
+                        <strong style="color:var(--primary); font-size:18px;">${currentSplit}</strong><br>
+                        <span style="font-size:13px; color:var(--text-muted);">${time} דקות אימון | מותאם ליעד: ${goal}</span>
+                    </div>
+                `;
+
+                resDiv.innerHTML += workout.map((ex, index) => `
+                    <div class="ex-item">
+                        <div>
+                            <div style="font-weight:bold; font-size:15px;">${index + 1}. ${ex.n}</div>
+                            <div style="font-size:12px; color:var(--text-muted);">${ex.m}</div>
+                        </div>
+                        <div style="text-align:left;">
+                            <div style="color:var(--primary); font-weight:900; font-size:14px;">${sets} × ${reps}</div>
+                            <div style="font-size:11px; color:#888;">מנוחה: ${rest}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        const engine = new FitaiEngine();
+
+        /* =========================================
+           5. UI CONTROLLER: ניהול האפליקציה והשאלון
+           ========================================= */
+        const ui = {
+            step: 0,
+            moveStep(dir) {
+                const q = questions[this.step];
+                
+                // שמירת התשובה הנוכחית לפני מעבר
+                if(dir === 1) {
+                    const el = document.getElementById('q-val');
+                    if(el) engine.state.ans[q.id] = el.value.trim();
+                    
+                    // ולידציה: האם המשתמש ענה?
+                    if(!engine.state.ans[q.id] || (Array.isArray(engine.state.ans[q.id]) && engine.state.ans[q.id].length === 0)) {
+                        return alert("אנא ענה על השאלה כדי להמשיך.");
+                    }
+                }
+                
+                this.step += dir;
+
+                // לוגיקה מותנית - דילוג אוטומטי על שאלות לא רלוונטיות
+                if(this.step >= 0 && this.step < questions.length) {
+                    const nextQ = questions[this.step];
+                    if(nextQ.condition && !nextQ.condition(engine.state.ans)) {
+                        this.moveStep(dir); // קריאה רקורסיבית לדילוג
+                        return;
+                    }
+                }
+
+                // סיום או המשך
+                if(this.step >= questions.length) { this.launch(); }
+                else if (this.step < 0) { this.step = 0; }
+                else { this.renderStep(); }
+            },
+
+            renderStep() {
+                const q = questions[this.step];
+                const progressPct = ((this.step + 1) / questions.length) * 100;
+                document.getElementById('progress-fill').style.width = progressPct + "%";
+                document.getElementById('step-info').innerText = `שאלה ${this.step + 1} מתוך ${questions.length}`;
+                
+                let h = `<div class="q-title">${q.q}</div>`;
+                if (q.sub) h += `<div class="q-sub">${q.sub}</div>`;
+
+                if(q.type === 'select') {
+                    h += `<div class="options-list">` + q.opts.map(o => `
+                        <div class="option-item ${engine.state.ans[q.id] === o ? 'selected' : ''}" onclick="ui.selectOpt('${q.id}','${o}')">${o}</div>
+                    `).join('') + `</div>`;
+                } else if(q.type === 'multi') {
+                    if(!engine.state.ans[q.id]) engine.state.ans[q.id] = [];
+                    h += `<div class="options-list">` + q.opts.map(o => `
+                        <div class="option-item ${engine.state.ans[q.id].includes(o) ? 'selected' : ''}" onclick="ui.toggleMulti('${q.id}','${o}')">${o}</div>
+                    `).join('') + `</div>`;
+                    h += `<div style="font-size:12px; color:var(--text-muted); margin-top:10px; text-align:center;">* ניתן לבחור מספר תשובות. לחץ 'הבא' כשסיימת.</div>`;
+                } else {
+                    h += `<input type="${q.type}" id="q-val" value="${engine.state.ans[q.id] || ''}" placeholder="${q.ph || ''}" autocomplete="off">`;
+                }
+                
+                document.getElementById('question-box').innerHTML = h;
+                document.getElementById('btn-prev').style.visibility = this.step === 0 ? "hidden" : "visible";
+            },
+
+            selectOpt(id, val) { engine.state.ans[id] = val; this.moveStep(1); },
+            toggleMulti(id, val) {
+                let a = engine.state.ans[id];
+                engine.state.ans[id] = a.includes(val) ? a.filter(v => v !== val) : [...a, val];
+                this.renderStep(); // רינדור מחדש רק לסימון הירוק, לא עובר שלב
+            },
+
+            launch() {
+                // לוגיקת פרימיום: הזרקת ציוד אוטומטית אם המשתמש במכון כושר
+                if(engine.state.ans.gym_access === "מכון כושר מלא") {
+                    engine.state.ans.has_dumbbells = "כן"; 
+                    engine.state.ans.has_pullup = "כן";
+                }
+                
+                engine.state.done = true; 
+                engine.save();
+                
+                document.getElementById('onboarding-screen').style.transform = "translateY(-100%)";
+                document.getElementById('main-app').style.display = "flex";
+                setTimeout(() => document.getElementById('main-app').style.opacity = "1", 100);
+                this.updateAppStats();
+            },
+
+            updateAppStats() {
+                const ans = engine.state.ans;
+                // חישובים דינמיים לפי הנתונים
+                const weight = Number(ans.weight) || 70;
+                let targetProt = weight * 2; // סטנדרט כושר (2 גרם חלבון לכל קילו)
+                
+                // התאמת קלוריות ליעד (נוסחה בסיסית ומהירה)
+                let targetCal = 2000;
+                if (ans.goal.includes("חיטוב")) targetCal = (weight * 22) - 300;
+                else if (ans.goal.includes("מסה")) targetCal = (weight * 24) + 300;
+                else targetCal = weight * 24;
+
+                document.getElementById('ui-p').innerText = Math.round(targetProt) + "g";
+                document.getElementById('ui-c').innerText = Math.round(targetCal);
+                document.getElementById('ui-user-tag').innerText = (ans.name || "אלוף") + " | " + (ans.goal ? ans.goal.split(' ')[0] : "אימון");
+            },
+
+            switchTab(tabId, btn) {
+                document.getElementById('tab-nutrition').style.display = tabId === 'nutrition' ? 'block' : 'none';
+                document.getElementById('tab-workout').style.display = tabId === 'workout' ? 'block' : 'none';
+                document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }
+        };
+
+        // הפעלת המערכת בטעינה (בודק אם המשתמש כבר עשה אונבורדינג)
+        window.onload = () => {
+            if (engine.state.done) {
+                ui.launch();
+            } else {
+                ui.renderStep();
+            }
+        };
+    </script>
+</body>
+</html>
